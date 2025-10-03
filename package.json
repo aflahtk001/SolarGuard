@@ -1,0 +1,27 @@
+{
+  "name": "solarguard",
+  "version": "1.0.0",
+  "description": "UV & Sun Information Dashboard",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": [
+    "UV",
+    "Sun",
+    "Dashboard",
+    "OpenUV",
+    "Express",
+    "EJS"
+  ],
+  "author": "AFLAH TK",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.12.2",
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0"
+  }
+}

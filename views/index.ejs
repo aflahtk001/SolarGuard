@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UV & Sun Information Dashboard</title>
+
+<!-- Bootstrap & Font Awesome -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Main CSS -->
+<link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+
+<!-- Hidden container until geolocation is confirmed -->
+<div class="container" id="content" style="display: none;">
+
+    <header class="custom-header text-center">
+        <h1 class="display-4 mb-2">SOLAR GUARD</h1>
+        <p class="lead">Real-time solar radiation and exposure data</p>
+    </header>
+
+    <div class="row g-4 mb-4">
+        <!-- Current UV Index Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="custom-card">
+                <h2 class="card-title">🌞 Current UV Index </h2>
+                <div class="data-item">
+                    <span class="data-label">UV Index:</span>
+                    <span class="data-value" id="uv-value"><%= data.uv %></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Measurement Time:</span>
+                    <span class="data-value" id="uv-time"><%= hrConvertion(data.uv_time) %></span>
+                </div>
+
+                <div class="uv-meter-container">
+                    <div class="uv-meter">
+                        <div class="uv-indicator" id="current-uv-indicator" 
+                             style="margin-left: <%= calculateUvPosition(data.uv) + '%' %>;">
+                        </div>
+                    </div>
+                    <div class="uv-labels">
+                        <span>Low (0-2.9)</span>
+                        <span>Moderate (3-5.9)</span>
+                        <span>High (6-7.9)</span>
+                        <span>Very High (8+)</span>
+                    </div>
+                    <div class="uv-level <%= uvColor(data.uv) %>" id="current-uv-level"><%= uvColor(data.uv) %></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Maximum UV Index Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="custom-card">
+                <h2 class="card-title">🔥 Maximum UV Index</h2>
+                <div class="data-item">
+                    <span class="data-label">Max UV Index:</span>
+                    <span class="data-value" id="uv-max"><%= data.uv_max %></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Time of Maximum:</span>
+                    <span class="data-value" id="uv-max-time"><%= hrConvertion(data.uv_max_time) %></span>
+                </div>
+                <div class="uv-meter-container">
+                    <div class="uv-meter">
+                        <div class="uv-indicator" id="max-uv-indicator" style="margin-left: <%= calculateUvPosition(data.uv_max) + '%' %>;"></div>
+                    </div>
+                    <div class="uv-labels">
+                        <span>Low (0-2.9)</span>
+                        <span>Moderate (3-5.9)</span>
+                        <span>High (6-7.9)</span>
+                        <span>Very High (8+)</span>
+                    </div>
+                    <div class="uv-level <%= uvColor(data.uv_max) %>" id="max-uv-level"><%= uvColor(data.uv_max) %></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ozone Level Card -->
+        <div class="col-md-6 col-lg-4">
+            <div class="custom-card">
+                <h2 class="card-title">🛡️ Ozone Level</h2>
+                <div class="data-item">
+                    <span class="data-label">Ozone Concentration:</span>
+                    <span class="data-value" id="ozone"><%= data.ozone %> Dobson Units</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Measurement Time:</span>
+                    <span class="data-value" id="ozone-time"><%= hrConvertion(data.ozone_time) %></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Ozone Level:</span>
+                    <span class="data-value" id="ozone-status"><%= getOzoneStatus(data.ozone) %></span>
+                </div>
+                <div class="mt-3 p-2 bg-light rounded">
+                    <small>Normal ozone levels range from 300-500 Dobson Units. Higher values indicate better UV protection.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Safe Exposure Times Card -->
+        <div class="col-md-6">
+            <div class="custom-card">
+                <h2 class="card-title">⏱️ Safe Exposure Times (minutes)</h2>
+                <p class="mb-3">Time until skin damage for different skin types</p>
+                <div class="row g-2">
+                    <% for (let i = 1; i <= 6; i++) { %>
+                        <div class="col-6 col-sm-4 col-lg-2">
+                            <div class="exposure-type">
+                                <span>ST<%= i %></span>
+                                <div id="st<%= i %>"><%= mntConversion(data.safe_exposure_time['st' + i]) %></div>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+                <div class="mt-3 small text-muted">
+                    ST1: Pale skin, ST2: Fair skin, ST3: Medium skin, ST4: Olive skin, ST5: Brown skin, ST6: Dark skin
+                </div>
+            </div>
+        </div>
+
+        <!-- Sun Times Card -->
+        <div class="col-md-6">
+            <div class="custom-card">
+                <h2 class="card-title">🌅 Sun Times</h2>
+                <div class="row g-2">
+                    <% const sunTimes = data.sun_info.sun_times; %>
+                    <% for (const [key, value] of Object.entries(sunTimes)) { %>
+                        <div class="col-md-6">
+                            <div class="sun-event">
+                                <div class="label"><%= key.charAt(0).toUpperCase() + key.slice(1) %></div>
+                                <div class="time"><%= hrConvertion(value) %></div>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="text-center">
+        <p>Let's connect...!</p>
+        <p>Developer: <a href="https://aflahtk001.github.io/portfolio/">AFLAH TK</a></p>
+        <p>SOLAR GUARD © 2025</p>
+    </footer>
+
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/location.js"></script>
+<script type="module" src="/js/script.js"></script>
+</body>
+</html>
